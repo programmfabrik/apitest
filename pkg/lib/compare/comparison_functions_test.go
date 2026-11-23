@@ -1105,6 +1105,119 @@ func TestComparison(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "must_not_contain: no element is one of the values",
+			left: jsutil.Object{
+				"array": jsutil.Array{"val1"},
+				"array:control": jsutil.Object{
+					"must_not_contain": jsutil.Array{"val3", "val4"},
+				},
+			},
+			right: jsutil.Object{
+				"array": jsutil.Array{"val1", "val2"},
+			},
+			eEqual:    true,
+			eFailures: nil,
+		},
+		{
+			name: "must_not_contain: an element is one of the values",
+			left: jsutil.Object{
+				"array:control": jsutil.Object{
+					"must_not_contain": jsutil.Array{"val3", "val2"},
+				},
+			},
+			right: jsutil.Object{
+				"array": jsutil.Array{"val1", "val2"},
+			},
+			eEqual: false,
+			eFailures: []compareFailure{
+				{
+					Key:     "array",
+					Message: `element [1] matches "val2", which must not be in the array`,
+				},
+			},
+		},
+		{
+			name: "must_not_contain: an object matches an element with its keys",
+			left: jsutil.Object{
+				"array:control": jsutil.Object{
+					"must_not_contain": jsutil.Array{
+						jsutil.Object{"name": "b"},
+					},
+				},
+			},
+			right: jsutil.Object{
+				"array": jsutil.Array{
+					jsutil.Object{"name": "a", "value": 1},
+					jsutil.Object{"name": "b", "value": 2},
+				},
+			},
+			eEqual: false,
+			eFailures: []compareFailure{
+				{
+					Key:     "array",
+					Message: `element [1] matches {"name":"b"}, which must not be in the array`,
+				},
+			},
+		},
+		{
+			name: "must_not_contain: an object whose keys no element has",
+			left: jsutil.Object{
+				"array:control": jsutil.Object{
+					"must_not_contain": jsutil.Array{
+						jsutil.Object{"name": "b", "value": 3},
+					},
+				},
+			},
+			right: jsutil.Object{
+				"array": jsutil.Array{
+					jsutil.Object{"name": "a", "value": 1},
+					jsutil.Object{"name": "b", "value": 2},
+				},
+			},
+			eEqual:    true,
+			eFailures: nil,
+		},
+		{
+			name: "must_not_contain: in an array element found by its other keys",
+			left: jsutil.Object{
+				"rights": jsutil.Array{
+					jsutil.Object{
+						"name":    "show",
+						"choices": jsutil.Array{"original"},
+						"choices:control": jsutil.Object{
+							"must_not_contain": jsutil.Array{"web"},
+						},
+					},
+				},
+			},
+			right: jsutil.Object{
+				"rights": jsutil.Array{
+					jsutil.Object{"name": "download", "choices": jsutil.Array{"original", "web"}},
+					jsutil.Object{"name": "show", "choices": jsutil.Array{"original", "preview"}},
+				},
+			},
+			eEqual:    true,
+			eFailures: nil,
+		},
+		{
+			name: "must_not_contain: not an array",
+			left: jsutil.Object{
+				"array:control": jsutil.Object{
+					"must_not_contain": jsutil.Array{"val1"},
+				},
+			},
+			right: jsutil.Object{
+				"array": "val1",
+			},
+			eEqual: false,
+			eFailures: []compareFailure{
+				{
+					Key:     "array",
+					Message: "should be 'Array' for must_not_contain but is 'String'",
+				},
+			},
+		},
 	}
 
 	for _, data := range testData {
@@ -1139,5 +1252,18 @@ func TestComparison(t *testing.T) {
 				t.Log("GOT      ", haveFailures)
 			}
 		})
+	}
+}
+
+func TestMustNotContainNeedsValues(t *testing.T) {
+	for _, v := range []any{jsutil.Array{}, "val1"} {
+		_, err := JsonEqual(
+			jsutil.Object{"array:control": jsutil.Object{"must_not_contain": v}},
+			jsutil.Object{"array": jsutil.Array{"val1"}},
+			ComparisonContext{},
+		)
+		if err == nil || err.Error() != "must_not_contain must be an array with length > 0" {
+			t.Errorf("must_not_contain %#v: expected the length error, got %v", v, err)
+		}
 	}
 }

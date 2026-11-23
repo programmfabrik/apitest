@@ -1260,6 +1260,53 @@ E.g. the following response would **fail** as `"extra"` has an extra element:
 }
 ```
 
+### `must_not_contain`
+
+Check that no element of an array matches one of the given values. A value matches an element as an expected array element does: a string, number or bool equals it, an object matches an element that has its keys with those values (other keys of the element do not matter), controls included.
+
+`must_not_contain` is available only for arrays and takes a non-empty array.
+
+This control can be used without the actual key. So only the `:control` key is present. Beside the key, the array must also contain the expected elements.
+
+E.g. the following response would **fail** as `"choices"` of the right `"show"` contains `"web"`:
+
+#### expected response defined with `must_not_contain`
+
+```json
+{
+    "body": {
+        "rights": [
+            {
+                "name": "show",
+                "choices": ["original"],
+                "choices:control": {
+                    "must_not_contain": ["web", "print"]
+                }
+            }
+        ]
+    }
+}
+```
+
+#### actual response
+
+```json
+{
+    "body": {
+        "rights": [
+            {
+                "name": "download",
+                "choices": ["original", "web", "print"]
+            },
+            {
+                "name": "show",
+                "choices": ["original", "web"]
+            }
+        ]
+    }
+}
+```
+
 ### `must_not_exist`
 
 Check if a certain value does not exist in the reponse.

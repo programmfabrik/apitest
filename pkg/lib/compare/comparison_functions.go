@@ -19,6 +19,7 @@ type ComparisonContext struct {
 	elementNoExtra bool
 	mustExist      bool
 	elementCount   *int64
+	mustNotContain jsutil.Array
 	isString       bool
 	isNumber       bool
 	isArray        bool
@@ -89,6 +90,13 @@ func fillComparisonContext(in jsutil.Object) (out *ComparisonContext, err error)
 
 			}
 			out.elementCount = &tV
+		case "must_not_contain":
+			tV, ok := v.(jsutil.Array)
+			if !ok || len(tV) == 0 {
+				err = errors.New("must_not_contain must be an array with length > 0")
+				return
+			}
+			out.mustNotContain = tV
 		case "is_string":
 			tV, ok := v.(bool)
 			if !ok {
@@ -550,6 +558,31 @@ func keyChecks(right any, rOK bool, control ComparisonContext) (err error) {
 		rightLen := int64(len(rightArray))
 		if rightLen != *control.elementCount {
 			return fmt.Errorf("length of the actual response array %d != %d expected length", rightLen, *control.elementCount)
+		}
+	}
+
+	// Check that no element of the array matches one of the given ones, as
+	// an expected array element matches: an object matches an element that
+	// has its keys with those values, controls included
+	if control.mustNotContain != nil {
+		jsonType := getJsonType(right)
+		if jsonType != "Array" {
+			return fmt.Errorf("should be 'Array' for must_not_contain but is '%s'", jsonType)
+		}
+		for _, unwanted := range control.mustNotContain {
+			for idx, el := range right.(jsutil.Array) {
+				tmp, err := JsonEqual(unwanted, el, ComparisonContext{})
+				if err != nil {
+					return err
+				}
+				if tmp.Equal {
+					unwantedJson, err := jsutil.Marshal(unwanted)
+					if err != nil {
+						return fmt.Errorf("could not marshal must_not_contain element: %w", err)
+					}
+					return fmt.Errorf("element [%d] matches %s, which must not be in the array", idx, string(unwantedJson))
+				}
+			}
 		}
 	}
 
