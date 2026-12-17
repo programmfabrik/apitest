@@ -8,6 +8,10 @@ import (
 	"path/filepath"
 	"runtime/pprof"
 	"time"
+	// the zone database for dateInZone and other functions that take a zone
+	// by name: Windows has none a Go program can read, and sprig falls back
+	// to UTC without an error
+	_ "time/tzdata"
 
 	"github.com/programmfabrik/apitest/pkg/lib/datastore"
 	"github.com/programmfabrik/apitest/pkg/lib/report"
