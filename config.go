@@ -95,8 +95,9 @@ func (config *testToolConfig) extractTestDirectories() (err error) {
 	for _, rootDirectory := range config.rootDirectorys {
 		err = afero.Walk(filesystem.Fs, rootDirectory, func(path string, info os.FileInfo, _ error) (err2 error) {
 			if info.IsDir() {
-				// Skip directories starting with "_"
-				if strings.Contains(path, "/_") {
+				// Skip directories starting with "_". Walk gives the path with
+				// the separator of the OS, a backslash on Windows.
+				if strings.Contains(filepath.ToSlash(path), "/_") {
 					// logrus.Infof("Skipping: %s", path)
 					return filepath.SkipDir
 				}

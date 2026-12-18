@@ -19,6 +19,10 @@ var (
 	manifestPath3 = filepath.Join("path", "contain2", "inner_contain2", "manifest.json")
 	manifestPath4 = filepath.Join("noPath", "contain2", "inner_contain2", "manifest.json")
 	manifestPath5 = filepath.Join("path", "noManifest/NOmanifest.yaml")
+	// directories starting with "_" are skipped, also below a test directory
+	// and with the backslashes of a Windows path
+	manifestPath6 = filepath.Join("path", "contain", "_data", "manifest.json")
+	manifestPath7 = filepath.Join("path", "_skipped", "inner", "manifest.json")
 )
 
 func SetupFS() {
@@ -39,6 +43,8 @@ func SetupFS() {
 	filesystem.Fs.MkdirAll(filepath.Dir(manifestPath3), 0755)
 	filesystem.Fs.MkdirAll(filepath.Dir(manifestPath4), 0755)
 	filesystem.Fs.MkdirAll(filepath.Dir(manifestPath5), 0755)
+	filesystem.Fs.MkdirAll(filepath.Dir(manifestPath6), 0755)
+	filesystem.Fs.MkdirAll(filepath.Dir(manifestPath7), 0755)
 	filesystem.Fs.MkdirAll(filepath.Join("path", "empty"), 0755)
 
 	afero.WriteFile(filesystem.Fs, manifestPath1, []byte(""), 0644)
@@ -46,6 +52,8 @@ func SetupFS() {
 	afero.WriteFile(filesystem.Fs, manifestPath3, []byte(""), 0644)
 	afero.WriteFile(filesystem.Fs, manifestPath4, []byte(""), 0644)
 	afero.WriteFile(filesystem.Fs, manifestPath5, []byte(""), 0644)
+	afero.WriteFile(filesystem.Fs, manifestPath6, []byte(""), 0644)
+	afero.WriteFile(filesystem.Fs, manifestPath7, []byte(""), 0644)
 
 }
 
